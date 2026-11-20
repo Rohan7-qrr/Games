@@ -11,8 +11,6 @@ class Game:
 
         self.root = root
 
-        self.dice = Dice()
-
         self.player_order = [
             "red",
             "green",
@@ -81,22 +79,37 @@ class Game:
         controls = Frame(self.root)
         controls.pack(pady=10)
 
+        self.dice = Dice(
+            controls,
+            size=110,
+            speed=60
+        )
+        self.dice.canvas.pack(side=LEFT, padx=(0, 20))
+
         self.roll_button = Button(
             controls,
             text="ROLL DICE",
             font=("Arial", 18, "bold"),
             command=self.roll_dice
         )
-        self.roll_button.pack()
+        self.roll_button.pack(side=LEFT)
 
         self.board.canvas.bind("<Button-1>", self.on_board_click)
 
     def roll_dice(self):
-        if hasattr(self, "_dice_pending") and self._dice_pending:
+        if getattr(self, "_dice_pending", False):
+            return
+        if getattr(self, "_dice_rolling", False):
             return
 
-        self.dice_value = self.dice.roll()
+        self._dice_rolling = True
+        self.roll_button.config(state=DISABLED)
+        self.status.config(text="Rolling...")
+        self.dice.animate_roll(self.finish_roll)
 
+    def finish_roll(self, value):
+        self._dice_rolling = False
+        self.dice_value = value
         player = self.player_order[self.current_player]
 
         self.status.config(
