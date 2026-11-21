@@ -1,4 +1,4 @@
-from tkinter import *
+import pygame
 
 HOME_POSITIONS = {
     "red": [(2, 2), (4, 2), (2, 4), (4, 4)],
@@ -32,101 +32,87 @@ HOME_LANES = {
 
 class Board:
 
-    def __init__(self, root, game):
-
-        self.root = root
+    def __init__(self, surface, game):
+        self.surface = surface
         self.game = game
-
-        self.size = min(
-            root.winfo_screenwidth(),
-            root.winfo_screenheight() - 220
-        )
-
+        screen_width, screen_height = surface.get_size()
+        self.size = min(screen_width - 40, screen_height - 220)
         self.cell = self.size // 15
-
-        self.canvas = Canvas(
-            root,
-            width=self.size,
-            height=self.size,
-            bg="white",
-            highlightthickness=0
+        self.rect = pygame.Rect(
+            (screen_width - self.size) // 2,
+            90,
+            self.size,
+            self.size
         )
-
         self.draw_board()
 
     def draw_board(self):
-
-        self.canvas.delete("all")
+        x_offset, y_offset = self.rect.topleft
 
         for row in range(15):
-
             for col in range(15):
-
-                x1 = col * self.cell
-                y1 = row * self.cell
-
-                x2 = x1 + self.cell
-                y2 = y1 + self.cell
-
-                color = "white"
-
+                x1 = x_offset + col * self.cell
+                y1 = y_offset + row * self.cell
+                color = (255, 255, 255)
                 if row < 6 and col < 6:
-                    color = "#ffb3b3"
-
+                    color = (255, 179, 179)
                 elif row < 6 and col > 8:
-                    color = "#b3ffb3"
-
+                    color = (179, 255, 179)
                 elif row > 8 and col < 6:
-                    color = "#ffffb3"
-
+                    color = (255, 255, 179)
                 elif row > 8 and col > 8:
-                    color = "#b3d1ff"
-
-                self.canvas.create_rectangle(
-                    x1, y1,
-                    x2, y2,
-                    fill=color,
-                    outline="#555"
+                    color = (179, 209, 255)
+                pygame.draw.rect(
+                    self.surface,
+                    color,
+                    (x1, y1, self.cell, self.cell)
+                )
+                pygame.draw.rect(
+                    self.surface,
+                    (85, 85, 85),
+                    (x1, y1, self.cell, self.cell),
+                    1
                 )
 
         for i, (x, y) in enumerate(PATH):
 
-            x1 = x * self.cell
-            y1 = y * self.cell
-
-            x2 = x1 + self.cell
-            y2 = y1 + self.cell
-
-            fill = "#eeeeee"
-
+            x1 = x_offset + x * self.cell
+            y1 = y_offset + y * self.cell
+            fill = (238, 238, 238)
             if i in SAFE_CELLS:
-                fill = "#99ff99"
-
-            self.canvas.create_rectangle(
-                x1, y1,
-                x2, y2,
-                fill=fill,
-                outline="#444",
-                width=2
+                fill = (153, 255, 153)
+            pygame.draw.rect(
+                self.surface,
+                fill,
+                (x1, y1, self.cell, self.cell)
+            )
+            pygame.draw.rect(
+                self.surface,
+                (68, 68, 68),
+                (x1, y1, self.cell, self.cell),
+                2
             )
 
         lane_colors = {
-            "red": "#ffb3b3",
-            "green": "#b3ffb3",
-            "yellow": "#ffffb3",
-            "blue": "#b3d1ff"
+            "red": (255, 179, 179),
+            "green": (179, 255, 179),
+            "yellow": (255, 255, 179),
+            "blue": (179, 209, 255)
         }
         for color, lane in HOME_LANES.items():
             for x, y in lane:
-                x1 = x * self.cell
-                y1 = y * self.cell
-                self.canvas.create_rectangle(
-                    x1, y1,
-                    x1 + self.cell,
-                    y1 + self.cell,
-                    fill=lane_colors[color],
-                    outline="#444",
-                    width=2
+                x1 = x_offset + x * self.cell
+                y1 = y_offset + y * self.cell
+                pygame.draw.rect(
+                    self.surface,
+                    lane_colors[color],
+                    (x1, y1, self.cell, self.cell)
+                )
+                pygame.draw.rect(
+                    self.surface,
+                    (68, 68, 68),
+                    (x1, y1, self.cell, self.cell),
+                    2
                 )
 
         self.draw_center()
@@ -135,15 +121,19 @@ class Board:
     def draw_center(self):
 
         c = self.cell
-
-        self.canvas.create_polygon(
-            7*c,6*c,
-            9*c,7*c,
-            7*c,9*c,
-            6*c,7*c,
-            fill="gold",
-            outline="black",
-            width=3
+        x, y = self.rect.topleft
+        pygame.draw.polygon(
+            self.surface,
+            (255, 215, 0),
+            [(x + 7*c, y + 6*c), (x + 9*c, y + 7*c),
+             (x + 7*c, y + 9*c), (x + 6*c, y + 7*c)]
+        )
+        pygame.draw.polygon(
+            self.surface,
+            (0, 0, 0),
+            [(x + 7*c, y + 6*c), (x + 9*c, y + 7*c),
+             (x + 7*c, y + 9*c), (x + 6*c, y + 7*c)],
+            3
         )
 
     def home_position(self, color, token_index):
@@ -178,31 +168,36 @@ class Board:
                 else:
                     x, y = self.token_position(color, token)
 
-                x1 = x*self.cell + 10
-                y1 = y*self.cell + 10
-
+                x1 = self.rect.left + x*self.cell + 10
+                y1 = self.rect.top + y*self.cell + 10
                 x2 = x1 + self.cell - 20
                 y2 = y1 + self.cell - 20
-
                 active = (
                     color ==
                     self.game.player_order[
                         self.game.current_player
                     ]
                 )
-
-                self.canvas.create_oval(
-                    x1, y1,
-                    x2, y2,
-                    fill=color,
-                    outline="gold" if active else "black",
-                    width=5 if active else 2
+                token_color = {
+                    "red": (220, 40, 40),
+                    "green": (40, 180, 40),
+                    "yellow": (220, 180, 20),
+                    "blue": (40, 100, 220)
+                }[color]
+                pygame.draw.ellipse(
+                    self.surface,
+                    token_color,
+                    (x1, y1, x2-x1, y2-y1)
                 )
-
-                self.canvas.create_text(
-                    (x1+x2)//2,
-                    (y1+y2)//2,
-                    text=str(i+1),
-                    fill="white",
-                    font=("Arial", 12, "bold")
+                pygame.draw.ellipse(
+                    self.surface,
+                    (255, 215, 0) if active else (0, 0, 0),
+                    (x1, y1, x2-x1, y2-y1),
+                    5 if active else 2
+                )
+                font = pygame.font.SysFont("Arial", 12, bold=True)
+                text = font.render(str(i+1), True, (255, 255, 255))
+                self.surface.blit(
+                    text,
+                    text.get_rect(center=((x1+x2)//2, (y1+y2)//2))
                 )
