@@ -1,5 +1,4 @@
 import pygame
-from pathlib import Path
 
 from board import Board, SAFE_CELLS
 from dice import Dice
@@ -10,9 +9,6 @@ class Game:
 
     def __init__(self, fullscreen=False):
         pygame.init()
-        self._music_enabled = False
-        self._music_loaded = False
-        self._setup_music()
 
         info = pygame.display.Info()
         if fullscreen:
@@ -49,7 +45,6 @@ class Game:
         self.status = "ULTIMATE LUDO"
         self.status_font = pygame.font.SysFont("Arial", 22, bold=True)
         self.button_font = pygame.font.SysFont("Arial", 18, bold=True)
-        self.music_font = pygame.font.SysFont("Arial", 16, bold=True)
         self.board = Board(self.screen, self)
         self.dice = Dice(size=110, speed=60)
         self.roll_button = pygame.Rect(0, 0, 180, 54)
@@ -68,45 +63,7 @@ class Game:
             self.update()
             self.draw()
             self.clock.tick(60)
-        pygame.mixer.music.stop()
         pygame.quit()
-
-    def _setup_music(self):
-        if not pygame.mixer.get_init():
-            try:
-                pygame.mixer.init()
-            except pygame.error:
-                return
-
-        music_path = (
-            Path(__file__).resolve().parent
-            / "assets"
-            / "background_music.wav"
-        )
-        if not music_path.exists():
-            return
-
-        try:
-            pygame.mixer.music.load(str(music_path))
-            pygame.mixer.music.set_volume(0.35)
-            pygame.mixer.music.play(loops=-1)
-            self._music_loaded = True
-            self._music_enabled = True
-        except pygame.error:
-            self._music_loaded = False
-            self._music_enabled = False
-
-    def toggle_music(self):
-        if not pygame.mixer.get_init() or not self._music_loaded:
-            return
-
-        self._music_enabled = not self._music_enabled
-        if self._music_enabled:
-            pygame.mixer.music.unpause()
-            if not pygame.mixer.music.get_busy():
-                pygame.mixer.music.play(loops=-1)
-        else:
-            pygame.mixer.music.pause()
 
     def handle_events(self):
         for event in pygame.event.get():
@@ -117,8 +74,6 @@ class Game:
                     self.running = False
                 elif event.key == pygame.K_F11:
                     self.toggle_fullscreen()
-                elif event.key == pygame.K_m:
-                    self.toggle_music()
             elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                 if self.roll_button.collidepoint(event.pos):
                     self.roll_dice()
@@ -154,14 +109,6 @@ class Game:
 
         title = self.status_font.render(self.status, True, (255, 255, 255))
         self.screen.blit(title, title.get_rect(center=(width // 2, 30)))
-
-        music_text = "MUSIC: ON" if self._music_enabled else "MUSIC: OFF"
-        music_label = self.music_font.render(
-            f"{music_text} (M)",
-            True,
-            (220, 220, 220)
-        )
-        self.screen.blit(music_label, (16, 16))
 
         self.board.draw_board()
 

@@ -1,4 +1,5 @@
 import pygame
+from pathlib import Path
 
 from game import Game
 
@@ -14,6 +15,19 @@ START_HOVER_COLOR = (68, 199, 134)
 
 def show_start_screen():
     pygame.init()
+    try:
+        pygame.mixer.init()
+    except pygame.error:
+        pass
+    music_path = Path(__file__).resolve().parent / "assets" / "background_music.wav"
+    if music_path.exists():
+        try:
+            pygame.mixer.music.load(str(music_path))
+            pygame.mixer.music.set_volume(0.35)
+            pygame.mixer.music.play(loops=-1)
+        except pygame.error:
+            pass
+
     screen = pygame.display.set_mode(WINDOW_SIZE)
     pygame.display.set_caption("Ultimate Ludo")
     clock = pygame.time.Clock()
@@ -90,6 +104,7 @@ def show_start_screen():
         pygame.display.flip()
         clock.tick(60)
 
+    pygame.mixer.music.stop()
     pygame.quit()
     return start_game
 
