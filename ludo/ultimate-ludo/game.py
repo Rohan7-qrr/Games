@@ -2,6 +2,7 @@ import pygame
 
 from board import Board, SAFE_CELLS
 from dice import Dice
+from dice_sound import DiceSound
 from token import Token
 
 
@@ -47,6 +48,7 @@ class Game:
         self.button_font = pygame.font.SysFont("Arial", 18, bold=True)
         self.board = Board(self.screen, self)
         self.dice = Dice(size=110, speed=60)
+        self.dice_sound = DiceSound()
         self.roll_button = pygame.Rect(0, 0, 180, 54)
 
     def create_players(self):
@@ -148,6 +150,7 @@ class Game:
 
         self._dice_rolling = True
         self.status = "Rolling..."
+        self.dice_sound.play()
         self.dice.animate_roll(self.finish_roll)
 
     def finish_roll(self, value):
