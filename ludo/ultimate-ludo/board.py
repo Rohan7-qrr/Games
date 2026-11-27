@@ -135,6 +135,12 @@ class Board:
              (x + 7*c, y + 9*c), (x + 6*c, y + 7*c)],
             3
         )
+        font = pygame.font.SysFont("Arial", max(12, int(c * 0.55)), bold=True)
+        label = font.render("HOME", True, (0, 0, 0))
+        label_rect = label.get_rect(
+            center=(x + 7*c + c // 2, y + 7*c + c // 2)
+        )
+        self.surface.blit(label, label_rect)
 
     def home_position(self, color, token_index):
         return HOME_POSITIONS[color][token_index]
