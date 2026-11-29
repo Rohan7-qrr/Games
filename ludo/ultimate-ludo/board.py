@@ -174,10 +174,6 @@ class Board:
                 else:
                     x, y = self.token_position(color, token)
 
-                x1 = self.rect.left + x*self.cell + 10
-                y1 = self.rect.top + y*self.cell + 10
-                x2 = x1 + self.cell - 20
-                y2 = y1 + self.cell - 20
                 active = (
                     color ==
                     self.game.player_order[
@@ -190,20 +186,93 @@ class Board:
                     "yellow": (220, 180, 20),
                     "blue": (40, 100, 220)
                 }[color]
-                pygame.draw.ellipse(
-                    self.surface,
-                    token_color,
-                    (x1, y1, x2-x1, y2-y1)
-                )
-                pygame.draw.ellipse(
-                    self.surface,
-                    (255, 215, 0) if active else (0, 0, 0),
-                    (x1, y1, x2-x1, y2-y1),
-                    5 if active else 2
-                )
-                font = pygame.font.SysFont("Arial", 12, bold=True)
-                text = font.render(str(i+1), True, (255, 255, 255))
-                self.surface.blit(
-                    text,
-                    text.get_rect(center=((x1+x2)//2, (y1+y2)//2))
-                )
+
+                center_x = self.rect.left + x * self.cell + self.cell // 2
+                center_y = self.rect.top + y * self.cell + self.cell // 2
+                self.draw_pawn(center_x, center_y, token_color, active)
+
+    def draw_pawn(self, center_x, center_y, token_color, active=False):
+        c = self.cell
+        size = max(20, int(c * 0.72))
+        scale = size / 36
+
+        if active:
+            glow_rect = pygame.Rect(
+                center_x - int(20 * scale),
+                center_y - int(21 * scale),
+                int(40 * scale),
+                int(42 * scale)
+            )
+            pygame.draw.ellipse(
+                self.surface,
+                (255, 215, 0),
+                glow_rect,
+                max(2, int(3 * scale))
+            )
+
+        shadow_y = center_y + int(10 * scale)
+        pygame.draw.ellipse(
+            self.surface,
+            (55, 55, 55),
+            (center_x - int(15 * scale),
+             shadow_y - int(5 * scale),
+             int(30 * scale),
+             int(10 * scale))
+        )
+
+        stem_width = int(14 * scale)
+        stem_height = int(16 * scale)
+        stem_rect = pygame.Rect(
+            center_x - stem_width // 2,
+            center_y - int(2 * scale),
+            stem_width,
+            stem_height
+        )
+        pygame.draw.rect(
+            self.surface,
+            token_color,
+            stem_rect,
+            border_radius=max(3, int(5 * scale))
+        )
+        pygame.draw.rect(
+            self.surface,
+            (20, 20, 20),
+            stem_rect,
+            max(1, int(2 * scale)),
+            border_radius=max(3, int(5 * scale))
+        )
+
+        base_rect = pygame.Rect(
+            center_x - int(17 * scale),
+            center_y + int(5 * scale),
+            int(34 * scale),
+            int(16 * scale)
+        )
+        pygame.draw.ellipse(self.surface, (20, 20, 20), base_rect)
+        pygame.draw.ellipse(
+            self.surface,
+            token_color,
+            base_rect.inflate(-max(2, int(4 * scale)), -max(2, int(4 * scale)))
+        )
+
+        head_radius = int(10 * scale)
+        head_rect = pygame.Rect(
+            center_x - head_radius,
+            center_y - int(15 * scale),
+            head_radius * 2,
+            head_radius * 2
+        )
+        pygame.draw.ellipse(self.surface, (20, 20, 20), head_rect)
+        pygame.draw.ellipse(
+            self.surface,
+            token_color,
+            head_rect.inflate(-max(2, int(4 * scale)), -max(2, int(4 * scale)))
+        )
+        pygame.draw.ellipse(
+            self.surface,
+            (255, 255, 255),
+            (center_x - int(5 * scale),
+             center_y - int(12 * scale),
+             int(5 * scale),
+             int(4 * scale))
+        )
