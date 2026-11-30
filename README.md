@@ -19,6 +19,7 @@ This repository serves as a central place to showcase my game development projec
 | 9 | Space Shooter | [View Repository](https://github.com/Rohan7-qrr/space-shooter) |
 | 10 | Rock Paper Scissors | [View Repository](https://github.com/Rohan7-qrr/rockpaperscissor) |
 | 11 | Galaxy Defender | [View Repository](https://github.com/Rohan7-qrr/Galaxy-Defender) |
+| 12 | Ludo | [View Repository](https://github.com/Rohan7-qrr/Games/tree/main/ludo/ultimate-ludo) |
 
 ---
 
