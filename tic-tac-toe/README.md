@@ -1,6 +1,6 @@
 # 🎮 Responsive Tic Tac Toe
 
-A modern Tic Tac Toe game built with **Python** and **Tkinter** featuring a responsive interface, score tracking, random starting player, and a clean dark theme.
+A modern Tic Tac Toe game built with **Python** and **Pygame** featuring a responsive interface, score tracking, random starting player, and a clean dark theme.
 
 ## ✨ Features
 
@@ -16,7 +16,7 @@ A modern Tic Tac Toe game built with **Python** and **Tkinter** featuring a resp
 ## 🛠️ Built With
 
 - Python 3
-- Tkinter
+- Pygame
 
 ## 🚀 Installation
 
@@ -32,7 +32,13 @@ git clone https://github.com/Rohan7-qrr/tic-tac-toe-python.git
 cd tic-tac-toe-python
 ```
 
-3. Run the game:
+3. Install Pygame:
+
+```bash
+python -m pip install pygame
+```
+
+4. Run the game:
 
 ```bash
 python main.py

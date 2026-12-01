@@ -1,258 +1,257 @@
-import tkinter as tk
-from tkinter import messagebox
 import random
+import sys
 
-# ---------------- WINDOW ---------------- #
+import pygame
 
-root = tk.Tk()
-root.title("Responsive Tic Tac Toe Game")
-root.geometry("700x800")
-root.minsize(500, 600)
-root.config(bg="#121212")
 
-background = tk.Canvas(root, highlightthickness=0, bd=0)
-background.place(relx=0, rely=0, relwidth=1, relheight=1)
+WINDOW_WIDTH = 700
+WINDOW_HEIGHT = 800
+MIN_WIDTH = 500
+MIN_HEIGHT = 600
 
-def draw_background(event=None):
-    width = max(background.winfo_width(), 1)
-    height = max(background.winfo_height(), 1)
+BACKGROUND = (12, 20, 35)
+PANEL = (18, 24, 38)
+CELL = (30, 30, 30)
+CELL_HOVER = (42, 42, 54)
+GRID = (51, 66, 99)
+WHITE = (245, 245, 245)
+CYAN = (0, 229, 255)
+PINK = (255, 64, 129)
+GREEN = (0, 200, 83)
+BLUE = (41, 98, 255)
+RED = (255, 23, 68)
 
-    background.delete("all")
+WINNING_COMBINATIONS = (
+    (0, 1, 2),
+    (3, 4, 5),
+    (6, 7, 8),
+    (0, 3, 6),
+    (1, 4, 7),
+    (2, 5, 8),
+    (0, 4, 8),
+    (2, 4, 6),
+)
 
-    for y in range(height):
-        blend = y / max(height - 1, 1)
-        red = int(9 + (18 - 9) * blend)
-        green = int(17 + (18 - 17) * blend)
-        blue = int(35 + (18 - 35) * blend)
-        background.create_line(0, y, width, y, fill=f"#{red:02x}{green:02x}{blue:02x}")
 
-    grid_color = "#182440"
-    for x in range(0, width, 44):
-        background.create_line(x, 0, x, height, fill=grid_color)
-    for y in range(0, height, 44):
-        background.create_line(0, y, width, y, fill=grid_color)
-
-    background.create_oval(
-        width - 260, -150, width + 120, 230,
-        fill="#132d50", outline=""
-    )
-    background.create_oval(
-        -190, height - 210, 170, height + 150,
-        fill="#241a3b", outline=""
-    )
-
-background.bind("<Configure>", draw_background)
-background.lower()
-
-# Allow resizing
-root.rowconfigure(3, weight=1)
-root.columnconfigure(0, weight=1)
-
-# ---------------- VARIABLES ---------------- #
-
-current_player = "X"
-board = [""] * 9
-buttons = []
-
-player_x_score = 0
-player_o_score = 0
-draw_score = 0
-
-winning_combinations = [
-    [0,1,2],[3,4,5],[6,7,8],
-    [0,3,6],[1,4,7],[2,5,8],
-    [0,4,8],[2,4,6]
-]
-
-# ---------------- FUNCTIONS ---------------- #
-
-def update_score():
-    score_label.config(
-        text=f"X : {player_x_score}     O : {player_o_score}     Draws : {draw_score}"
-    )
-
-def reset_board():
-    global board, current_player
-
-    board = [""] * 9
-    current_player = random.choice(["X", "O"])
-
-    status_label.config(text=f"{current_player}'s Turn")
-
-    for button in buttons:
-        button.config(
-            text="",
-            state="normal",
-            bg="#1E1E1E"
+class TicTacToe:
+    def __init__(self) -> None:
+        pygame.init()
+        pygame.display.set_caption("Responsive Tic Tac Toe")
+        self.screen = pygame.display.set_mode(
+            (WINDOW_WIDTH, WINDOW_HEIGHT),
+            pygame.RESIZABLE,
         )
+        self.clock = pygame.time.Clock()
 
-def new_game():
-    global player_x_score, player_o_score, draw_score
+        self.board = [""] * 9
+        self.current_player = random.choice(("X", "O"))
+        self.player_x_score = 0
+        self.player_o_score = 0
+        self.draw_score = 0
+        self.winning_cells = []
+        self.round_over = False
+        self.status = f"{self.current_player}'s Turn"
 
-    player_x_score = 0
-    player_o_score = 0
-    draw_score = 0
+    def reset_board(self) -> None:
+        self.board = [""] * 9
+        self.current_player = random.choice(("X", "O"))
+        self.winning_cells = []
+        self.round_over = False
+        self.status = f"{self.current_player}'s Turn"
 
-    update_score()
-    reset_board()
+    def new_game(self) -> None:
+        self.player_x_score = 0
+        self.player_o_score = 0
+        self.draw_score = 0
+        self.reset_board()
 
-def check_winner():
-    global player_x_score, player_o_score, draw_score
+    def get_winner(self):
+        for combo in WINNING_COMBINATIONS:
+            a, b, c = combo
+            if self.board[a] and self.board[a] == self.board[b] == self.board[c]:
+                return self.board[a], combo
+        if "" not in self.board:
+            return "Draw", ()
+        return None, ()
 
-    for combo in winning_combinations:
-        a, b, c = combo
-
-        if board[a] == board[b] == board[c] != "":
-            winner = board[a]
-
-            for i in combo:
-                buttons[i].config(bg="#00C853")
-
-            if winner == "X":
-                player_x_score += 1
-            else:
-                player_o_score += 1
-
-            update_score()
-
-            messagebox.showinfo("Winner", f"{winner} Wins!")
-            reset_board()
+    def make_move(self, index: int) -> None:
+        if self.round_over or self.board[index]:
             return
 
-    if "" not in board:
-        draw_score += 1
-        update_score()
+        self.board[index] = self.current_player
+        winner, winning_cells = self.get_winner()
 
-        messagebox.showinfo("Draw", "It's a Draw!")
-        reset_board()
+        if winner is not None:
+            self.round_over = True
+            if winner == "Draw":
+                self.draw_score += 1
+                self.status = "It's a Draw!"
+            else:
+                self.winning_cells = list(winning_cells)
+                if winner == "X":
+                    self.player_x_score += 1
+                else:
+                    self.player_o_score += 1
+                self.status = f"{winner} Wins!"
+            return
 
-def button_click(index):
-    global current_player
+        self.current_player = "O" if self.current_player == "X" else "X"
+        self.status = f"{self.current_player}'s Turn"
 
-    if board[index] == "":
-        board[index] = current_player
+    def board_rect(self):
+        width, height = self.screen.get_size()
+        board_size = min(int(width * 0.70), int(height * 0.58), 460)
+        board_size = max(board_size, 330)
+        top = int(height * 0.25)
+        left = (width - board_size) // 2
+        return pygame.Rect(left, top, board_size, board_size)
 
-        color = "#00E5FF" if current_player == "X" else "#FF4081"
-
-        buttons[index].config(
-            text=current_player,
-            fg=color,
-            disabledforeground=color,
-            state="disabled"
+    def control_rects(self):
+        width, height = self.screen.get_size()
+        button_width = min(180, max(140, int(width * 0.24)))
+        button_height = 48
+        gap = 12
+        total_width = button_width * 2 + gap
+        left = (width - total_width) // 2
+        top = height - 70
+        return (
+            pygame.Rect(left, top, button_width, button_height),
+            pygame.Rect(left + button_width + gap, top, button_width, button_height),
         )
 
-        check_winner()
+    def draw_background(self) -> None:
+        width, height = self.screen.get_size()
+        self.screen.fill(BACKGROUND)
 
-        current_player = "O" if current_player == "X" else "X"
-        status_label.config(text=f"{current_player}'s Turn")
+        for y in range(height):
+            blend = y / max(height - 1, 1)
+            red = int(9 + (18 - 9) * blend)
+            green = int(17 + (18 - 17) * blend)
+            blue = int(35 + (18 - 35) * blend)
+            pygame.draw.line(self.screen, (red, green, blue), (0, y), (width, y))
 
-# ---------------- UI ---------------- #
+        for x in range(0, width, 44):
+            pygame.draw.line(self.screen, (24, 36, 64), (x, 0), (x, height))
+        for y in range(0, height, 44):
+            pygame.draw.line(self.screen, (24, 36, 64), (0, y), (width, y))
 
-title = tk.Label(
-    root,
-    text="TIC TAC TOE",
-    font=("Arial", 32, "bold"),
-    bg="#121212",
-    fg="white"
-)
-title.grid(row=0, column=0, pady=(20,10))
+    def font(self, size: int, bold: bool = False):
+        return pygame.font.SysFont("arial", size, bold=bold)
 
-score_label = tk.Label(
-    root,
-    text="X : 0     O : 0     Draws : 0",
-    font=("Arial", 18, "bold"),
-    bg="#121212",
-    fg="#00E5FF"
-)
-score_label.grid(row=1, column=0, pady=10)
+    def draw_centered_text(self, text, y, size, color, bold=True) -> pygame.Rect:
+        surface = self.font(size, bold).render(text, True, color)
+        rect = surface.get_rect(center=(self.screen.get_width() // 2, y))
+        self.screen.blit(surface, rect)
+        return rect
 
-status_label = tk.Label(
-    root,
-    text=f"{current_player}'s Turn",
-    font=("Arial", 20, "bold"),
-    bg="#121212",
-    fg="white"
-)
-status_label.grid(row=2, column=0, pady=10)
+    def draw_board(self, mouse_pos) -> list[pygame.Rect]:
+        board_rect = self.board_rect()
+        cell_size = board_rect.width // 3
+        gap = max(6, int(cell_size * 0.055))
+        cell_rects = []
 
-# ---------------- GAME FRAME ---------------- #
+        for index in range(9):
+            row, column = divmod(index, 3)
+            rect = pygame.Rect(
+                board_rect.left + column * cell_size + gap // 2,
+                board_rect.top + row * cell_size + gap // 2,
+                cell_size - gap,
+                cell_size - gap,
+            )
+            cell_rects.append(rect)
 
-container = tk.Frame(root, bg="#121212")
-container.grid(row=3, column=0, sticky="nsew")
+            color = CELL
+            if index in self.winning_cells:
+                color = GREEN
+            elif rect.collidepoint(mouse_pos) and not self.board[index] and not self.round_over:
+                color = CELL_HOVER
 
-# Center the board
-container.rowconfigure(0, weight=1)
-container.columnconfigure(0, weight=1)
+            pygame.draw.rect(self.screen, color, rect, border_radius=12)
 
-game_frame = tk.Frame(container, bg="#121212")
-game_frame.grid(row=0, column=0)
+            mark = self.board[index]
+            if mark:
+                mark_color = CYAN if mark == "X" else PINK
+                text = self.font(max(32, int(cell_size * 0.58)), True).render(mark, True, mark_color)
+                text_rect = text.get_rect(center=rect.center)
+                self.screen.blit(text, text_rect)
 
-# Create board
-for i in range(3):
-    game_frame.rowconfigure(i, weight=1, minsize=120)
-    game_frame.columnconfigure(i, weight=1, minsize=120)
+        return cell_rects
 
-# Create buttons
-for i in range(9):
+    def draw_button(self, rect: pygame.Rect, text: str, color: tuple, mouse_pos) -> None:
+        hover = rect.collidepoint(mouse_pos)
+        button_color = tuple(min(255, value + 18) for value in color) if hover else color
+        pygame.draw.rect(self.screen, button_color, rect, border_radius=10)
+        label = self.font(16, True).render(text, True, WHITE)
+        label_rect = label.get_rect(center=rect.center)
+        self.screen.blit(label, label_rect)
 
-    button = tk.Button(
-        game_frame,
-        text="",
-        font=("Arial", 32, "bold"),
-        width=3,
-        height=1,
-        bg="#1E1E1E",
-        fg="white",
-        bd=0,
-        relief="flat",
-        activebackground="#2A2A2A",
-        cursor="hand2",
-        command=lambda i=i: button_click(i)
-    )
+    def draw(self) -> None:
+        mouse_pos = pygame.mouse.get_pos()
+        width = self.screen.get_width()
 
-    button.grid(
-        row=i // 3,
-        column=i % 3,
-        padx=10,
-        pady=10,
-        sticky="nsew"
-    )
+        self.draw_background()
+        title_size = min(42, max(28, int(width * 0.055)))
+        self.draw_centered_text("TIC TAC TOE", int(self.screen.get_height() * 0.07), title_size, WHITE)
 
-    buttons.append(button)
+        score_text = (
+            f"X : {self.player_x_score}     "
+            f"O : {self.player_o_score}     "
+            f"Draws : {self.draw_score}"
+        )
+        self.draw_centered_text(score_text, int(self.screen.get_height() * 0.145), 18, CYAN)
 
-# ---------------- CONTROL BUTTONS ---------------- #
+        status_color = GREEN if self.round_over else WHITE
+        self.draw_centered_text(self.status, int(self.screen.get_height() * 0.195), 20, status_color)
 
-control_frame = tk.Frame(root, bg="#121212")
-control_frame.grid(row=4, column=0, pady=20)
+        self.draw_board(mouse_pos)
+        reset_rect, new_game_rect = self.control_rects()
+        self.draw_button(reset_rect, "Reset Board", BLUE, mouse_pos)
+        self.draw_button(new_game_rect, "New Game", RED, mouse_pos)
+        pygame.display.flip()
 
-reset_btn = tk.Button(
-    control_frame,
-    text="Reset Board",
-    font=("Arial", 14, "bold"),
-    bg="#2962FF",
-    fg="white",
-    bd=0,
-    padx=20,
-    pady=10,
-    cursor="hand2",
-    command=reset_board
-)
-reset_btn.grid(row=0, column=0, padx=10)
+    def run(self) -> None:
+        while True:
+            for event in pygame.event.get():
+                if event.type == pygame.QUIT:
+                    pygame.quit()
+                    return
 
-new_game_btn = tk.Button(
-    control_frame,
-    text="New Game",
-    font=("Arial", 14, "bold"),
-    bg="#FF1744",
-    fg="white",
-    bd=0,
-    padx=20,
-    pady=10,
-    cursor="hand2",
-    command=new_game
-)
-new_game_btn.grid(row=0, column=1, padx=10)
+                if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+                    pygame.quit()
+                    return
 
-# ---------------- START ---------------- #
+                if event.type == pygame.VIDEORESIZE:
+                    width = max(MIN_WIDTH, event.w)
+                    height = max(MIN_HEIGHT, event.h)
+                    self.screen = pygame.display.set_mode(
+                        (width, height),
+                        pygame.RESIZABLE,
+                    )
 
-root.mainloop()
+                if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                    mouse_pos = event.pos
+                    reset_rect, new_game_rect = self.control_rects()
+
+                    if reset_rect.collidepoint(mouse_pos):
+                        self.reset_board()
+                    elif new_game_rect.collidepoint(mouse_pos):
+                        self.new_game()
+                    else:
+                        board_rect = self.board_rect()
+                        if board_rect.collidepoint(mouse_pos):
+                            cell_size = board_rect.width // 3
+                            column = (mouse_pos[0] - board_rect.left) // cell_size
+                            row = (mouse_pos[1] - board_rect.top) // cell_size
+                            if 0 <= row < 3 and 0 <= column < 3:
+                                self.make_move(row * 3 + column)
+
+            self.draw()
+            self.clock.tick(60)
+
+
+if __name__ == "__main__":
+    try:
+        TicTacToe().run()
+    except pygame.error as error:
+        print(f"Pygame error: {error}", file=sys.stderr)
+        raise
