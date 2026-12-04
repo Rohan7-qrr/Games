@@ -36,7 +36,7 @@ class Board:
         self.surface = surface
         self.game = game
         screen_width, screen_height = surface.get_size()
-        self.size = min(screen_width - 40, screen_height - 220)
+        self.size = max(15, min(screen_width - 40, screen_height - 220))
         self.cell = self.size // 15
         self.rect = pygame.Rect(
             (screen_width - self.size) // 2,
@@ -135,7 +135,7 @@ class Board:
              (x + 7*c, y + 9*c), (x + 6*c, y + 7*c)],
             3
         )
-        font = pygame.font.SysFont("Arial", max(12, int(c * 0.55)), bold=True)
+        font = pygame.font.SysFont("Arial", max(6, int(c * 0.55)), bold=True)
         label = font.render("HOME", True, (0, 0, 0))
         label_rect = label.get_rect(
             center=(x + 7*c + c // 2, y + 7*c + c // 2)
@@ -193,7 +193,7 @@ class Board:
 
     def draw_pawn(self, center_x, center_y, token_color, active=False):
         c = self.cell
-        size = max(20, int(c * 0.72))
+        size = max(6, int(c * 0.72))
         scale = size / 36
 
         if active:

@@ -110,5 +110,5 @@ def show_start_screen():
 
 
 if __name__ == "__main__" and show_start_screen():
-    game = Game(fullscreen=True)
+    game = Game()
     game.run()

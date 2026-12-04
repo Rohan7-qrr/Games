@@ -72,40 +72,42 @@ class Dice:
     def draw(self, surface, position):
         size = self.size
         dx, dy = self.offset
-        margin = 12
+        margin = max(4, round(size * 0.11))
         left = position[0] + margin + dx
         top = position[1] + margin + dy
         right = position[0] + size - margin + dx
         bottom = position[1] + size - margin + dy
 
-        shadow_dx = 5
-        shadow_dy = 7
+        shadow_dx = max(2, round(size * 0.045))
+        shadow_dy = max(2, round(size * 0.064))
+        corner_radius = max(4, round(size * 0.16))
         pygame.draw.rect(
             surface,
             (138, 138, 138),
             (left + shadow_dx, top + shadow_dy,
              right - left, bottom - top),
-            border_radius=18
+            border_radius=corner_radius
         )
         pygame.draw.rect(
             surface,
             (255, 253, 245),
             (left, top, right - left, bottom - top),
-            border_radius=18
+            border_radius=corner_radius
         )
         pygame.draw.rect(
             surface,
             (51, 51, 51),
             (left, top, right - left, bottom - top),
             width=3,
-            border_radius=18
+            border_radius=corner_radius
         )
 
-        pip_radius = 7
-        pip_area_left = left + 24
-        pip_area_top = top + 24
-        pip_area_right = right - 24
-        pip_area_bottom = bottom - 24
+        pip_radius = max(2, round(size * 0.064))
+        pip_margin = max(8, round(size * 0.22))
+        pip_area_left = left + pip_margin
+        pip_area_top = top + pip_margin
+        pip_area_right = right - pip_margin
+        pip_area_bottom = bottom - pip_margin
 
         for grid_x, grid_y in self.PIP_POSITIONS[self.value]:
             x = pip_area_left + grid_x * (

@@ -11,6 +11,7 @@ class Game:
     def __init__(self, fullscreen=False):
         pygame.init()
 
+        self.window_size = (960, 900)
         info = pygame.display.Info()
         if fullscreen:
             self.screen = pygame.display.set_mode(
@@ -19,7 +20,10 @@ class Game:
             )
             self.fullscreen = True
         else:
-            self.screen = pygame.display.set_mode((960, 900))
+            self.screen = pygame.display.set_mode(
+                self.window_size,
+                pygame.RESIZABLE
+            )
             self.fullscreen = False
 
         pygame.display.set_caption("Ultimate Ludo")
@@ -44,8 +48,6 @@ class Game:
         self.create_players()
 
         self.status = "ULTIMATE LUDO"
-        self.status_font = pygame.font.SysFont("Arial", 22, bold=True)
-        self.button_font = pygame.font.SysFont("Arial", 18, bold=True)
         self.board = Board(self.screen, self)
         self.dice = Dice(size=110, speed=60)
         self.dice_sound = DiceSound()
@@ -71,6 +73,13 @@ class Game:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 self.running = False
+            elif event.type == pygame.VIDEORESIZE and not self.fullscreen:
+                self.window_size = event.size
+                self.screen = pygame.display.set_mode(
+                    self.window_size,
+                    pygame.RESIZABLE
+                )
+                self.board = Board(self.screen, self)
             elif event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_ESCAPE:
                     self.running = False
@@ -91,7 +100,10 @@ class Game:
                 pygame.FULLSCREEN
             )
         else:
-            self.screen = pygame.display.set_mode((960, 900))
+            self.screen = pygame.display.set_mode(
+                self.window_size,
+                pygame.RESIZABLE
+            )
         self.board = Board(self.screen, self)
 
     def update(self):
@@ -109,16 +121,30 @@ class Game:
         width, height = self.screen.get_size()
         self.screen.fill((34, 34, 34))
 
-        title = self.status_font.render(self.status, True, (255, 255, 255))
+        title_font = pygame.font.SysFont(
+            "Arial",
+            max(12, min(22, width // 24)),
+            bold=True
+        )
+        title = title_font.render(self.status, True, (255, 255, 255))
         self.screen.blit(title, title.get_rect(center=(width // 2, 30)))
 
         self.board.draw_board()
 
-        controls_y = height - 92
-        dice_x = (width - 340) // 2
-        self.dice.draw(self.screen, (dice_x, controls_y - 10))
+        dice_size = max(44, min(110, int(min(width, height) * 0.2)))
+        self.dice.size = dice_size
+        button_width = min(180, max(90, width - dice_size - 32))
+        button_height = max(32, min(54, dice_size // 2))
+        controls_width = dice_size + 16 + button_width
+        controls_x = (width - controls_width) // 2
+        controls_y = height - dice_size - 8
+        self.dice.draw(self.screen, (controls_x, controls_y))
 
-        self.roll_button.topleft = (dice_x + 150, controls_y + 28)
+        self.roll_button.size = (button_width, button_height)
+        self.roll_button.midleft = (
+            controls_x + dice_size + 16,
+            controls_y + dice_size // 2
+        )
         enabled = not self._dice_rolling and not getattr(
             self, "_roll_disabled", False
         )
@@ -136,7 +162,12 @@ class Game:
             width=2,
             border_radius=8
         )
-        label = self.button_font.render("ROLL DICE", True, (0, 0, 0))
+        button_font = pygame.font.SysFont(
+            "Arial",
+            max(12, min(18, button_height // 3)),
+            bold=True
+        )
+        label = button_font.render("ROLL DICE", True, (0, 0, 0))
         self.screen.blit(label, label.get_rect(center=self.roll_button.center))
         pygame.display.flip()
 
