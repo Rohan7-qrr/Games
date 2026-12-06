@@ -195,14 +195,17 @@ class Game:
         if not playable:
             if self.dice_value == 6:
                 self.status = f"{player.upper()} rolled {self.dice_value} - no move"
-                self._delayed_action = lambda: setattr(
-                    self,
-                    "status",
-                    f"{player.upper()} gets another roll"
-                )
+                self._roll_disabled = True
+
+                def allow_extra_roll():
+                    self._roll_disabled = False
+                    self.status = f"{player.upper()} gets another roll"
+
+                self._delayed_action = allow_extra_roll
                 self._delayed_action_at = pygame.time.get_ticks() + 700
             else:
                 self.status = f"{player.upper()} rolled {self.dice_value} - no move"
+                self._roll_disabled = True
                 self._delayed_action = self.end_turn
                 self._delayed_action_at = pygame.time.get_ticks() + 700
             return
