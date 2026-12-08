@@ -85,6 +85,8 @@ class Game:
                     self.running = False
                 elif event.key == pygame.K_F11:
                     self.toggle_fullscreen()
+                elif pygame.K_1 <= event.key <= pygame.K_4:
+                    self.select_token_by_number(event.key - pygame.K_1)
             elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                 if self.roll_button.collidepoint(event.pos):
                     self.roll_dice()
@@ -213,7 +215,8 @@ class Game:
         self._dice_pending = True
         self._roll_disabled = True
         self.status = (
-            f"{player.upper()} rolled {self.dice_value} - choose a token"
+            f"{player.upper()} rolled {self.dice_value} - choose a token "
+            "(click or press 1-4)"
         )
 
     def get_playable_tokens(self, player=None):
@@ -222,6 +225,17 @@ class Game:
 
         tokens = self.players[player]["tokens"]
         return [token for token in tokens if self.can_move_token(token)]
+
+    def select_token_by_number(self, token_index):
+        if not getattr(self, "_dice_pending", False):
+            return
+        if token_index < 0 or token_index >= 4:
+            return
+
+        player = self.player_order[self.current_player]
+        token = self.players[player]["tokens"][token_index]
+        if token in self.get_playable_tokens(player):
+            self.move_token(token)
 
     def can_move_token(self, token):
         if token.finished:

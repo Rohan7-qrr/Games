@@ -1,3 +1,4 @@
+import math
 import pygame
 
 HOME_POSITIONS = {
@@ -160,6 +161,17 @@ class Board:
         return PATH[index]
 
     def draw_tokens(self):
+        mouse_position = pygame.mouse.get_pos()
+        col = None
+        row = None
+        if self.rect.collidepoint(mouse_position):
+            col = (mouse_position[0] - self.rect.left) // self.cell
+            row = (mouse_position[1] - self.rect.top) // self.cell
+
+        current_player = self.game.player_order[self.game.current_player]
+        playable = set(
+            self.game.get_playable_tokens(current_player)
+        ) if getattr(self.game, "_dice_pending", False) else set()
 
         for color, player in self.game.players.items():
 
@@ -174,12 +186,8 @@ class Board:
                 else:
                     x, y = self.token_position(color, token)
 
-                active = (
-                    color ==
-                    self.game.player_order[
-                        self.game.current_player
-                    ]
-                )
+                selectable = token in playable
+                hovered = selectable and (col, row) == (x, y)
                 token_color = {
                     "red": (220, 40, 40),
                     "green": (40, 180, 40),
@@ -189,25 +197,42 @@ class Board:
 
                 center_x = self.rect.left + x * self.cell + self.cell // 2
                 center_y = self.rect.top + y * self.cell + self.cell // 2
-                self.draw_pawn(center_x, center_y, token_color, active)
+                self.draw_pawn(
+                    center_x,
+                    center_y,
+                    token_color,
+                    selectable,
+                    hovered,
+                )
 
-    def draw_pawn(self, center_x, center_y, token_color, active=False):
+    def draw_pawn(
+        self,
+        center_x,
+        center_y,
+        token_color,
+        selectable=False,
+        hovered=False,
+    ):
         c = self.cell
         size = max(6, int(c * 0.72))
         scale = size / 36
 
-        if active:
+        if selectable:
+            pulse = (
+                math.sin(pygame.time.get_ticks() * 0.008) + 1
+            ) * 0.5
+            glow_scale = 1 + pulse * 0.12
             glow_rect = pygame.Rect(
-                center_x - int(20 * scale),
-                center_y - int(21 * scale),
-                int(40 * scale),
-                int(42 * scale)
+                center_x - int(20 * scale * glow_scale),
+                center_y - int(21 * scale * glow_scale),
+                int(40 * scale * glow_scale),
+                int(42 * scale * glow_scale)
             )
             pygame.draw.ellipse(
                 self.surface,
-                (255, 215, 0),
+                (255, 230, 90) if hovered else (255, 215, 0),
                 glow_rect,
-                max(2, int(3 * scale))
+                max(2, int(4 * scale))
             )
 
         shadow_y = center_y + int(10 * scale)
