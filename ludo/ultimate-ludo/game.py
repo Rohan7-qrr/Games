@@ -37,6 +37,11 @@ class Game:
         self._dice_rolling = False
         self._delayed_action = None
         self._delayed_action_at = 0
+        self._move_animation_token = None
+        self._move_animation_destination = None
+        self._move_animation_next_at = 0
+        self._move_animation_player = None
+        self._move_animation_delay = 120
 
         self.start_index = {
             "red": 0,
@@ -110,6 +115,24 @@ class Game:
 
     def update(self):
         self.dice.update()
+
+        if (
+            self._move_animation_token is not None
+            and pygame.time.get_ticks() >= self._move_animation_next_at
+        ):
+            token = self._move_animation_token
+            destination = self._move_animation_destination
+            token.position += 1
+            self._move_animation_next_at = (
+                pygame.time.get_ticks() + self._move_animation_delay
+            )
+
+            if token.position >= destination:
+                token.position = destination
+                self._move_animation_token = None
+                self._move_animation_destination = None
+                self.complete_move(token)
+                self._move_animation_player = None
 
         if (
             self._delayed_action is not None
@@ -273,12 +296,24 @@ class Game:
         if not self.can_move_token(token):
             return
 
-        player = self.player_order[self.current_player]
-
         if token.position == -1:
-            token.position = 0
+            destination = 0
         else:
-            token.position += self.dice_value
+            destination = token.position + self.dice_value
+
+        player = self.player_order[self.current_player]
+        self._dice_pending = False
+        self._roll_disabled = True
+        self.status = f"{player.upper()} is moving..."
+        self._move_animation_token = token
+        self._move_animation_destination = destination
+        self._move_animation_player = player
+        self._move_animation_next_at = (
+            pygame.time.get_ticks() + self._move_animation_delay
+        )
+
+    def complete_move(self, token):
+        player = self._move_animation_player
 
         if token.position >= 57:
             token.position = 57
@@ -288,9 +323,7 @@ class Game:
         killed = self.resolve_capture(player, token)
         extra_turn = self.dice_value == 6 or killed or token.finished
 
-        self._dice_pending = False
         self._roll_disabled = False
-        self.board.draw_board()
 
         if self.players[player]["finished"] == 4:
             self.status = f"{player.upper()} wins!"
