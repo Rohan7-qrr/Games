@@ -162,41 +162,73 @@ class Board:
 
     def draw_tokens(self):
         mouse_position = pygame.mouse.get_pos()
-        col = None
-        row = None
-        if self.rect.collidepoint(mouse_position):
-            col = (mouse_position[0] - self.rect.left) // self.cell
-            row = (mouse_position[1] - self.rect.top) // self.cell
-
         current_player = self.game.player_order[self.game.current_player]
         playable = set(
             self.game.get_playable_tokens(current_player)
         ) if getattr(self.game, "_dice_pending", False) else set()
 
+        groups = {}
         for color, player in self.game.players.items():
-
             for i, token in enumerate(player["tokens"]):
-
                 pos = token.position
-
                 if pos == -1:
                     x, y = self.home_position(color, i)
                 elif pos >= 57:
                     x, y = (7, 7)
                 else:
                     x, y = self.token_position(color, token)
+                groups.setdefault((x, y), []).append((color, i, token))
+
+        self.token_screen_positions = {}
+        for (grid_x, grid_y), tokens in groups.items():
+            count = len(tokens)
+            columns = 2 if count <= 4 else 4
+            rows = 2 if count <= 4 else 4
+            for index, (color, token_index, token) in enumerate(tokens):
+                column = index % columns
+                row = index // columns
+                horizontal = (
+                    (column - (columns - 1) / 2)
+                    * self.cell
+                    * (0.18 if columns == 2 else 0.19)
+                )
+                vertical = (
+                    (row - (rows - 1) / 2)
+                    * self.cell
+                    * (0.18 if rows == 2 else 0.19)
+                )
+                center_x = (
+                    self.rect.left
+                    + grid_x * self.cell
+                    + self.cell // 2
+                    + horizontal
+                )
+                center_y = (
+                    self.rect.top
+                    + grid_y * self.cell
+                    + self.cell // 2
+                    + vertical
+                )
 
                 selectable = token in playable
-                hovered = selectable and (col, row) == (x, y)
+                distance = (
+                    (mouse_position[0] - center_x) ** 2
+                    + (mouse_position[1] - center_y) ** 2
+                ) ** 0.5
+                hovered = selectable and distance <= max(
+                    8,
+                    self.cell * 0.42,
+                )
                 token_color = {
                     "red": (220, 40, 40),
                     "green": (40, 180, 40),
                     "yellow": (220, 180, 20),
                     "blue": (40, 100, 220)
                 }[color]
-
-                center_x = self.rect.left + x * self.cell + self.cell // 2
-                center_y = self.rect.top + y * self.cell + self.cell // 2
+                self.token_screen_positions[token] = (
+                    center_x,
+                    center_y,
+                )
                 self.draw_pawn(
                     center_x,
                     center_y,
@@ -204,6 +236,23 @@ class Board:
                     selectable,
                     hovered,
                 )
+
+    def token_at_point(self, pos):
+        closest_token = None
+        closest_distance = max(8, self.cell * 0.42)
+        for token, (center_x, center_y) in getattr(
+            self,
+            "token_screen_positions",
+            {},
+        ).items():
+            distance = (
+                (pos[0] - center_x) ** 2
+                + (pos[1] - center_y) ** 2
+            ) ** 0.5
+            if distance <= closest_distance:
+                closest_token = token
+                closest_distance = distance
+        return closest_token
 
     def draw_pawn(
         self,

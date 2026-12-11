@@ -274,21 +274,11 @@ class Game:
         if not self.board.rect.collidepoint(pos):
             return
 
-        col = (pos[0] - self.board.rect.left) // self.board.cell
-        row = (pos[1] - self.board.rect.top) // self.board.cell
         player = self.player_order[self.current_player]
-
         playable = self.get_playable_tokens(player)
-        for token in playable:
-            token_index = self.players[player]["tokens"].index(token)
-            if token.position == -1:
-                grid = self.board.home_position(player, token_index)
-            else:
-                grid = self.board.token_position(player, token)
-
-            if grid is not None and (col, row) == grid:
-                self.move_token(token)
-                return
+        selected = self.board.token_at_point(pos)
+        if selected in playable:
+            self.move_token(selected)
 
     def move_token(self, token):
         if not getattr(self, "_dice_pending", False):
