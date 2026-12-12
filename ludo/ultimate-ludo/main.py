@@ -172,6 +172,9 @@ def show_start_screen():
     return start_game
 
 
-if __name__ == "__main__" and show_start_screen():
-    game = Game()
-    game.run()
+if __name__ == "__main__":
+    while show_start_screen():
+        game = Game()
+        result = game.run()
+        if result != "menu":
+            break

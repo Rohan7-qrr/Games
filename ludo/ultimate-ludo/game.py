@@ -42,6 +42,10 @@ class Game:
         self._move_animation_next_at = 0
         self._move_animation_player = None
         self._move_animation_delay = 120
+        self.winner = None
+        self._return_action = None
+        self.rematch_button = pygame.Rect(0, 0, 220, 56)
+        self.menu_button = pygame.Rect(0, 0, 220, 56)
 
         self.start_index = {
             "red": 0,
@@ -73,11 +77,25 @@ class Game:
             self.draw()
             self.clock.tick(60)
         pygame.quit()
+        return self._return_action
 
     def handle_events(self):
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 self.running = False
+            elif self.winner is not None:
+                if event.type == pygame.KEYDOWN:
+                    if event.key == pygame.K_ESCAPE:
+                        self._return_action = "menu"
+                        self.running = False
+                    elif event.key == pygame.K_r:
+                        self.rematch()
+                elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                    if self.rematch_button.collidepoint(event.pos):
+                        self.rematch()
+                    elif self.menu_button.collidepoint(event.pos):
+                        self._return_action = "menu"
+                        self.running = False
             elif event.type == pygame.VIDEORESIZE and not self.fullscreen:
                 self.window_size = event.size
                 self.screen = pygame.display.set_mode(
@@ -194,7 +212,151 @@ class Game:
         )
         label = button_font.render("ROLL DICE", True, (0, 0, 0))
         self.screen.blit(label, label.get_rect(center=self.roll_button.center))
+        if self.winner is not None:
+            self.draw_game_over()
         pygame.display.flip()
+
+    def draw_game_over(self):
+        width, height = self.screen.get_size()
+        overlay = pygame.Surface((width, height), pygame.SRCALPHA)
+        overlay.fill((8, 12, 20, 190))
+        self.screen.blit(overlay, (0, 0))
+
+        panel_width = min(620, width - 40)
+        panel_height = min(480, height - 40)
+        panel = pygame.Rect(0, 0, panel_width, panel_height)
+        panel.center = (width // 2, height // 2)
+        pygame.draw.rect(
+            self.screen,
+            (35, 46, 65),
+            panel,
+            border_radius=24,
+        )
+        pygame.draw.rect(
+            self.screen,
+            (255, 215, 0),
+            panel,
+            width=4,
+            border_radius=24,
+        )
+
+        title_font = pygame.font.SysFont("Arial", 46, bold=True)
+        heading_font = pygame.font.SysFont("Arial", 28, bold=True)
+        text_font = pygame.font.SysFont("Arial", 20)
+        button_font = pygame.font.SysFont("Arial", 20, bold=True)
+
+        title = title_font.render(
+            f"{self.winner.upper()} WINS!",
+            True,
+            (255, 255, 255),
+        )
+        self.screen.blit(
+            title,
+            title.get_rect(center=(panel.centerx, panel.top + 65)),
+        )
+
+        winner_stats = self.players[self.winner]
+        stats = [
+            f"Finished tokens: {winner_stats['finished']} / 4",
+            f"Captures: {winner_stats['kills']}",
+        ]
+        for index, line in enumerate(stats):
+            text = text_font.render(line, True, (210, 218, 230))
+            self.screen.blit(
+                text,
+                text.get_rect(
+                    center=(panel.centerx, panel.top + 125 + index * 34)
+                ),
+            )
+
+        standings_title = heading_font.render(
+            "FINAL STANDINGS",
+            True,
+            (255, 215, 0),
+        )
+        self.screen.blit(
+            standings_title,
+            standings_title.get_rect(
+                center=(panel.centerx, panel.top + 205)
+            ),
+        )
+
+        standings = sorted(
+            self.player_order,
+            key=lambda color: (
+                self.players[color]["finished"],
+                self.players[color]["kills"],
+            ),
+            reverse=True,
+        )
+        for index, color in enumerate(standings):
+            stats = self.players[color]
+            text = text_font.render(
+                f"{index + 1}. {color.upper()}  "
+                f"{stats['finished']} finished  "
+                f"{stats['kills']} captures",
+                True,
+                (245, 247, 250),
+            )
+            self.screen.blit(
+                text,
+                text.get_rect(
+                    center=(panel.centerx, panel.top + 245 + index * 28)
+                ),
+            )
+
+        button_y = panel.bottom - 75
+        self.rematch_button.size = (220, 56)
+        self.menu_button.size = (220, 56)
+        gap = 16
+        buttons_width = self.rematch_button.width + gap + self.menu_button.width
+        left = (width - buttons_width) // 2
+        self.rematch_button.topleft = (left, button_y)
+        self.menu_button.topleft = (
+            left + self.rematch_button.width + gap,
+            button_y,
+        )
+
+        mouse_position = pygame.mouse.get_pos()
+        for button, label, base_color in (
+            (self.rematch_button, "REMATCH (R)", (53, 176, 115)),
+            (self.menu_button, "MAIN MENU", (66, 133, 244)),
+        ):
+            color = (
+                tuple(min(255, value + 25) for value in base_color)
+                if button.collidepoint(mouse_position)
+                else base_color
+            )
+            pygame.draw.rect(
+                self.screen,
+                color,
+                button,
+                border_radius=14,
+            )
+            button_label = button_font.render(
+                label,
+                True,
+                (255, 255, 255),
+            )
+            self.screen.blit(
+                button_label,
+                button_label.get_rect(center=button.center),
+            )
+
+    def rematch(self):
+        self.current_player = 0
+        self.dice_value = 0
+        self.status = "RED'S turn"
+        self.winner = None
+        self._dice_pending = False
+        self._dice_rolling = False
+        self._roll_disabled = False
+        self._delayed_action = None
+        self._move_animation_token = None
+        self._move_animation_destination = None
+        self._move_animation_player = None
+        self.players = {}
+        self.create_players()
 
     def roll_dice(self):
         if getattr(self, "_dice_pending", False):
@@ -317,6 +479,7 @@ class Game:
 
         if self.players[player]["finished"] == 4:
             self.status = f"{player.upper()} wins!"
+            self.winner = player
             self._roll_disabled = True
             return
 
