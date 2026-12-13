@@ -8,8 +8,11 @@ import pygame
 
 
 class DiceSound:
-    def __init__(self):
+    def __init__(self, enabled=True, volume=0.35):
         self.sound = None
+        self.enabled = enabled
+        if not enabled:
+            return
         if not pygame.mixer.get_init():
             try:
                 pygame.mixer.init()
@@ -18,12 +21,12 @@ class DiceSound:
 
         try:
             self.sound = pygame.mixer.Sound(file=self._create_roll_audio())
-            self.sound.set_volume(0.45)
+            self.sound.set_volume(max(0.0, min(1.0, volume)))
         except pygame.error:
             self.sound = None
 
     def play(self):
-        if self.sound is not None:
+        if self.enabled and self.sound is not None:
             self.sound.play()
 
     @staticmethod

@@ -1,4 +1,5 @@
 import pygame
+import random
 
 from board import Board, SAFE_CELLS
 from dice import Dice
@@ -8,7 +9,16 @@ from token import Token
 
 class Game:
 
-    def __init__(self, fullscreen=False):
+    def __init__(
+        self,
+        fullscreen=False,
+        player_count=4,
+        human_players=4,
+        difficulty="medium",
+        music_enabled=True,
+        sfx_enabled=True,
+        master_volume=0.35,
+    ):
         pygame.init()
 
         self.window_size = (960, 900)
@@ -29,8 +39,22 @@ class Game:
         pygame.display.set_caption("Ultimate Ludo")
         self.clock = pygame.time.Clock()
         self.running = True
+        self.difficulty = difficulty
+        self.human_players = min(human_players, player_count)
+        self.music_enabled = music_enabled
+        self.sfx_enabled = sfx_enabled
+        self.master_volume = master_volume
 
-        self.player_order = ["red", "green", "yellow", "blue"]
+        all_players = ["red", "green", "yellow", "blue"]
+        if player_count == 2:
+            self.player_order = ["red", "yellow"]
+        elif player_count == 3:
+            self.player_order = all_players[:3]
+        else:
+            self.player_order = all_players
+        self.human_colors = set(
+            self.player_order[:self.human_players]
+        )
         self.current_player = 0
         self.dice_value = 0
         self._dice_pending = False
@@ -42,6 +66,8 @@ class Game:
         self._move_animation_next_at = 0
         self._move_animation_player = None
         self._move_animation_delay = 120
+        self._ai_roll_at = 0
+        self._ai_move_at = 0
         self.winner = None
         self._return_action = None
         self.rematch_button = pygame.Rect(0, 0, 220, 56)
@@ -59,7 +85,24 @@ class Game:
         self.status = "ULTIMATE LUDO"
         self.board = Board(self.screen, self)
         self.dice = Dice(size=110, speed=60)
-        self.dice_sound = DiceSound()
+        self.dice_sound = DiceSound(
+            enabled=sfx_enabled,
+            volume=master_volume,
+        )
+        if music_enabled:
+            from pathlib import Path
+            music_path = (
+                Path(__file__).resolve().parent
+                / "assets"
+                / "background_music.wav"
+            )
+            if music_path.exists():
+                try:
+                    pygame.mixer.music.load(str(music_path))
+                    pygame.mixer.music.set_volume(master_volume)
+                    pygame.mixer.music.play(loops=-1)
+                except pygame.error:
+                    pass
         self.roll_button = pygame.Rect(0, 0, 180, 54)
 
     def create_players(self):
@@ -76,6 +119,7 @@ class Game:
             self.update()
             self.draw()
             self.clock.tick(60)
+        pygame.mixer.music.stop()
         pygame.quit()
         return self._return_action
 
@@ -133,6 +177,34 @@ class Game:
 
     def update(self):
         self.dice.update()
+
+        current_player = self.player_order[self.current_player]
+        if (
+            self.winner is None
+            and current_player not in self.human_colors
+        ):
+            now = pygame.time.get_ticks()
+            if (
+                not self._dice_pending
+                and not self._dice_rolling
+                and self._move_animation_token is None
+                and self._delayed_action is None
+                and not self._roll_disabled
+            ):
+                if self._ai_roll_at == 0:
+                    self._ai_roll_at = now + 700
+                elif now >= self._ai_roll_at:
+                    self._ai_roll_at = 0
+                    self.roll_dice()
+
+            if self._dice_pending:
+                if self._ai_move_at == 0:
+                    self._ai_move_at = now + 650
+                elif now >= self._ai_move_at:
+                    self._ai_move_at = 0
+                    token = self.choose_ai_token(current_player)
+                    if token is not None:
+                        self.move_token(token)
 
         if (
             self._move_animation_token is not None
@@ -355,6 +427,8 @@ class Game:
         self._move_animation_token = None
         self._move_animation_destination = None
         self._move_animation_player = None
+        self._ai_roll_at = 0
+        self._ai_move_at = 0
         self.players = {}
         self.create_players()
 
@@ -387,6 +461,7 @@ class Game:
                 def allow_extra_roll():
                     self._roll_disabled = False
                     self.status = f"{player.upper()} gets another roll"
+                    self._ai_roll_at = 0
 
                 self._delayed_action = allow_extra_roll
                 self._delayed_action_at = pygame.time.get_ticks() + 700
@@ -403,6 +478,7 @@ class Game:
             f"{player.upper()} rolled {self.dice_value} - choose a token "
             "(click or press 1-4)"
         )
+        self._ai_move_at = 0
 
     def get_playable_tokens(self, player=None):
         if player is None:
@@ -410,6 +486,50 @@ class Game:
 
         tokens = self.players[player]["tokens"]
         return [token for token in tokens if self.can_move_token(token)]
+
+    def choose_ai_token(self, player):
+        playable = self.get_playable_tokens(player)
+        if not playable:
+            return None
+        if self.difficulty == "easy":
+            return random.choice(playable)
+
+        def score(token):
+            if token.position == -1:
+                return 100
+
+            destination = token.position + self.dice_value
+            value = destination
+            if destination >= 57:
+                value += 100
+
+            if destination < 52:
+                absolute_position = (
+                    self.start_index[player] + destination
+                ) % 52
+                if absolute_position not in SAFE_CELLS:
+                    for color in self.player_order:
+                        if color == player:
+                            continue
+                        for opponent in self.players[color]["tokens"]:
+                            if (
+                                opponent.finished
+                                or opponent.position < 0
+                                or opponent.position >= 52
+                            ):
+                                continue
+                            opponent_position = (
+                                self.start_index[color]
+                                + opponent.position
+                            ) % 52
+                            if opponent_position == absolute_position:
+                                value += 80
+
+            if self.difficulty == "hard" and destination >= 52:
+                value += 40
+            return value
+
+        return max(playable, key=score)
 
     def select_token_by_number(self, token_index):
         if not getattr(self, "_dice_pending", False):
@@ -485,6 +605,7 @@ class Game:
 
         if extra_turn:
             self.status = f"{player.upper()} gets another roll"
+            self._ai_roll_at = 0
         else:
             self.end_turn()
 
@@ -519,6 +640,8 @@ class Game:
     def end_turn(self):
         self._dice_pending = False
         self._roll_disabled = False
+        self._ai_move_at = 0
+        self._ai_roll_at = 0
         self.current_player = (
             self.current_player + 1
         ) % len(self.player_order)
