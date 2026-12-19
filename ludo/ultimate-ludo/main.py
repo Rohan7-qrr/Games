@@ -267,9 +267,10 @@ def show_start_screen():
 
             help_lines = [
                 "Roll the dice and select a highlighted token to move.",
-                "A roll of 6 brings a token out or gives another roll.",
-                "Land on an opponent to send their token back home.",
-                "Capture, finish a token, or roll 6 to earn another turn.",
+                "A 6 brings out a token or gives another roll.",
+                "Three consecutive 6s end the turn immediately.",
+                "Capture, finish a token, or roll 6 for another turn.",
+                "Safe squares and stacks of 2+ block captures.",
                 "Move all four tokens to the finish to win the game.",
             ]
             for index, line in enumerate(help_lines):

@@ -110,7 +110,8 @@ class Game:
             self.players[color] = {
                 "tokens": [Token(), Token(), Token(), Token()],
                 "kills": 0,
-                "finished": 0
+                "finished": 0,
+                "consecutive_sixes": 0
             }
 
     def run(self):
@@ -451,6 +452,20 @@ class Game:
         player = self.player_order[self.current_player]
         self.status = f"{player.upper()} rolled {self.dice_value}"
 
+        if value == 6:
+            self.players[player]["consecutive_sixes"] += 1
+            if self.players[player]["consecutive_sixes"] >= 3:
+                self.players[player]["consecutive_sixes"] = 0
+                self.status = (
+                    f"{player.upper()} rolled three 6s - turn forfeited"
+                )
+                self._roll_disabled = True
+                self._delayed_action = self.end_turn
+                self._delayed_action_at = pygame.time.get_ticks() + 900
+                return
+        else:
+            self.players[player]["consecutive_sixes"] = 0
+
         playable = self.get_playable_tokens(player)
 
         if not playable:
@@ -624,6 +639,19 @@ class Game:
         for color in self.player_order:
             if color == player:
                 continue
+            opponent_tokens_at_position = [
+                token
+                for token in self.players[color]["tokens"]
+                if (
+                    not token.finished
+                    and 0 <= token.position < 52
+                    and (
+                        self.start_index[color] + token.position
+                    ) % 52 == absolute_position
+                )
+            ]
+            if len(opponent_tokens_at_position) >= 2:
+                continue
             for token in self.players[color]["tokens"]:
                 if token.finished or token.position < 0 or token.position >= 52:
                     continue
@@ -642,6 +670,8 @@ class Game:
         self._roll_disabled = False
         self._ai_move_at = 0
         self._ai_roll_at = 0
+        player = self.player_order[self.current_player]
+        self.players[player]["consecutive_sixes"] = 0
         self.current_player = (
             self.current_player + 1
         ) % len(self.player_order)
