@@ -245,6 +245,7 @@ class Game:
         title = title_font.render(self.status, True, (255, 255, 255))
         self.screen.blit(title, title.get_rect(center=(width // 2, 30)))
 
+        self.draw_status_panel(width)
         self.board.draw_board()
 
         dice_size = max(44, min(110, int(min(width, height) * 0.2)))
@@ -288,6 +289,83 @@ class Game:
         if self.winner is not None:
             self.draw_game_over()
         pygame.display.flip()
+
+    def draw_status_panel(self, width):
+        player_colors = {
+            "red": (220, 40, 40),
+            "green": (40, 180, 40),
+            "yellow": (220, 180, 20),
+            "blue": (40, 100, 220),
+        }
+        panel_font = pygame.font.SysFont("Arial", 12, bold=True)
+        chip_width = max(
+            70,
+            min(210, (width - 40) // len(self.player_order)),
+        )
+        total_width = chip_width * len(self.player_order)
+        start_x = (width - total_width) // 2
+        panel_y = 48
+        panel_height = 36
+
+        for index, color in enumerate(self.player_order):
+            player = self.players[color]
+            rect = pygame.Rect(
+                start_x + index * chip_width,
+                panel_y,
+                chip_width - 6,
+                panel_height,
+            )
+            is_active = (
+                self.winner is None
+                and color == self.player_order[self.current_player]
+            )
+            background = (
+                tuple(min(255, value + 25) for value in player_colors[color])
+                if is_active
+                else (55, 55, 55)
+            )
+            pygame.draw.rect(
+                self.screen,
+                background,
+                rect,
+                border_radius=9,
+            )
+            pygame.draw.rect(
+                self.screen,
+                player_colors[color],
+                rect,
+                width=3 if is_active else 1,
+                border_radius=9,
+            )
+
+            role = "AI" if color not in self.human_colors else "YOU"
+            home_count = sum(
+                token.position == -1
+                for token in player["tokens"]
+            )
+            label = panel_font.render(
+                f"{'>' if is_active else ''}{color.upper()}  {role}",
+                True,
+                (255, 255, 255),
+            )
+            stats = panel_font.render(
+                f"Home {home_count}  Finish {player['finished']}  "
+                f"Captures {player['kills']}",
+                True,
+                (255, 255, 255),
+            )
+            self.screen.blit(
+                label,
+                label.get_rect(
+                    center=(rect.centerx, rect.top + 10)
+                ),
+            )
+            self.screen.blit(
+                stats,
+                stats.get_rect(
+                    center=(rect.centerx, rect.bottom - 10)
+                ),
+            )
 
     def draw_game_over(self):
         width, height = self.screen.get_size()
