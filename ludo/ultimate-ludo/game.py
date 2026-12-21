@@ -72,6 +72,12 @@ class Game:
         self._return_action = None
         self.rematch_button = pygame.Rect(0, 0, 220, 56)
         self.menu_button = pygame.Rect(0, 0, 220, 56)
+        self.paused = False
+        self.pause_started_at = 0
+        self.pause_resume_button = pygame.Rect(0, 0, 220, 56)
+        self.pause_restart_button = pygame.Rect(0, 0, 220, 56)
+        self.pause_sound_button = pygame.Rect(0, 0, 220, 56)
+        self.pause_menu_button = pygame.Rect(0, 0, 220, 56)
 
         self.start_index = {
             "red": 0,
@@ -128,6 +134,20 @@ class Game:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 self.running = False
+            elif self.paused:
+                if event.type == pygame.KEYDOWN:
+                    if event.key == pygame.K_ESCAPE:
+                        self.toggle_pause()
+                elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                    if self.pause_resume_button.collidepoint(event.pos):
+                        self.toggle_pause()
+                    elif self.pause_restart_button.collidepoint(event.pos):
+                        self.rematch()
+                    elif self.pause_sound_button.collidepoint(event.pos):
+                        self.toggle_sound()
+                    elif self.pause_menu_button.collidepoint(event.pos):
+                        self._return_action = "menu"
+                        self.running = False
             elif self.winner is not None:
                 if event.type == pygame.KEYDOWN:
                     if event.key == pygame.K_ESCAPE:
@@ -150,7 +170,7 @@ class Game:
                 self.board = Board(self.screen, self)
             elif event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_ESCAPE:
-                    self.running = False
+                    self.toggle_pause()
                 elif event.key == pygame.K_F11:
                     self.toggle_fullscreen()
                 elif pygame.K_1 <= event.key <= pygame.K_4:
@@ -177,6 +197,8 @@ class Game:
         self.board = Board(self.screen, self)
 
     def update(self):
+        if self.paused:
+            return
         self.dice.update()
 
         current_player = self.player_order[self.current_player]
@@ -286,6 +308,8 @@ class Game:
         )
         label = button_font.render("ROLL DICE", True, (0, 0, 0))
         self.screen.blit(label, label.get_rect(center=self.roll_button.center))
+        if self.paused:
+            self.draw_pause_menu()
         if self.winner is not None:
             self.draw_game_over()
         pygame.display.flip()
@@ -366,6 +390,109 @@ class Game:
                     center=(rect.centerx, rect.bottom - 10)
                 ),
             )
+
+    def toggle_pause(self):
+        now = pygame.time.get_ticks()
+        if not self.paused:
+            self.paused = True
+            self.pause_started_at = now
+            if pygame.mixer.music.get_busy():
+                pygame.mixer.music.pause()
+            return
+
+        elapsed = now - self.pause_started_at
+        self.paused = False
+
+        if self._delayed_action_at:
+            self._delayed_action_at += elapsed
+        if self._move_animation_next_at:
+            self._move_animation_next_at += elapsed
+        if self._ai_roll_at:
+            self._ai_roll_at += elapsed
+        if self._ai_move_at:
+            self._ai_move_at += elapsed
+        if getattr(self.dice, "rolling", False):
+            self.dice._next_frame_at = now
+        if pygame.mixer.music.get_busy() or self.music_enabled:
+            pygame.mixer.music.unpause()
+
+    def toggle_sound(self):
+        self.sfx_enabled = not self.sfx_enabled
+        self.music_enabled = self.sfx_enabled
+        self.dice_sound.enabled = self.sfx_enabled
+        if self.music_enabled:
+            pygame.mixer.music.set_volume(self.master_volume)
+            if not pygame.mixer.music.get_busy() and not self.paused:
+                pygame.mixer.music.play(loops=-1)
+        else:
+            pygame.mixer.music.set_volume(0)
+
+    def draw_pause_menu(self):
+        width, height = self.screen.get_size()
+        overlay = pygame.Surface((width, height), pygame.SRCALPHA)
+        overlay.fill((8, 12, 20, 205))
+        self.screen.blit(overlay, (0, 0))
+
+        panel = pygame.Rect(0, 0, min(420, width - 40), 390)
+        panel.center = (width // 2, height // 2)
+        pygame.draw.rect(
+            self.screen,
+            (35, 46, 65),
+            panel,
+            border_radius=24,
+        )
+        pygame.draw.rect(
+            self.screen,
+            (66, 133, 244),
+            panel,
+            width=4,
+            border_radius=24,
+        )
+
+        title_font = pygame.font.SysFont("Arial", 42, bold=True)
+        button_font = pygame.font.SysFont("Arial", 19, bold=True)
+        title = title_font.render("PAUSED", True, (255, 255, 255))
+        self.screen.blit(
+            title,
+            title.get_rect(center=(panel.centerx, panel.top + 55)),
+        )
+
+        actions = (
+            (self.pause_resume_button, "RESUME"),
+            (self.pause_restart_button, "RESTART GAME"),
+            (
+                self.pause_sound_button,
+                f"SOUND {'ON' if self.sfx_enabled else 'OFF'}",
+            ),
+            (self.pause_menu_button, "MAIN MENU"),
+        )
+        mouse_position = pygame.mouse.get_pos()
+        for index, (button, label) in enumerate(actions):
+            button.size = (220, 54)
+            button.center = (
+                panel.centerx,
+                panel.top + 120 + index * 64,
+            )
+            base_color = (
+                (53, 176, 115)
+                if index == 0
+                else (66, 133, 244)
+                if index in (1, 2)
+                else (190, 80, 80)
+            )
+            color = (
+                tuple(min(255, value + 25) for value in base_color)
+                if button.collidepoint(mouse_position)
+                else base_color
+            )
+            pygame.draw.rect(
+                self.screen,
+                color,
+                button,
+                border_radius=12,
+            )
+            text = button_font.render(label, True, (255, 255, 255))
+            self.screen.blit(text, text.get_rect(center=button.center))
 
     def draw_game_over(self):
         width, height = self.screen.get_size()
@@ -499,6 +626,7 @@ class Game:
         self.dice_value = 0
         self.status = "RED'S turn"
         self.winner = None
+        self.paused = False
         self._dice_pending = False
         self._dice_rolling = False
         self._roll_disabled = False
