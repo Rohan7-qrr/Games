@@ -1,6 +1,5 @@
-class Token:
+class Pawn:
 
     def __init__(self):
-
         self.position = -1
         self.finished = False

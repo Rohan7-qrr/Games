@@ -4,7 +4,7 @@ import random
 from board import Board, SAFE_CELLS
 from dice import Dice
 from dice_sound import DiceSound
-from token import Token
+from pawn import Pawn
 
 
 class Game:
@@ -114,7 +114,7 @@ class Game:
     def create_players(self):
         for color in self.player_order:
             self.players[color] = {
-                "tokens": [Token(), Token(), Token(), Token()],
+                "tokens": [Pawn(), Pawn(), Pawn(), Pawn()],
                 "kills": 0,
                 "finished": 0,
                 "consecutive_sixes": 0
